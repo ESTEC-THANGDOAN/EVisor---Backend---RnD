@@ -1,4 +1,36 @@
 
+def check_permit_UserManagement_View(conn, user_id: str) -> bool:
+    """Manager (127) trở lên được xem danh sách user."""
+    cursor = None
+    try:
+        cursor = conn.cursor()
+        cursor.execute('SELECT "role_id" FROM "User" WHERE "username" = %s', (user_id,))
+        row = cursor.fetchone()
+        return bool(row and row[0] >= 127)
+    except Exception as e:
+        print(f"Error checking permit: {str(e)}")
+        return False
+    finally:
+        if cursor:
+            cursor.close()
+
+
+def check_permit_UserManagement_DML(conn, user_id: str) -> bool:
+    """Chỉ Admin (255) được thêm/sửa/xóa user."""
+    cursor = None
+    try:
+        cursor = conn.cursor()
+        cursor.execute('SELECT "role_id" FROM "User" WHERE "username" = %s', (user_id,))
+        row = cursor.fetchone()
+        return bool(row and row[0] == 255)
+    except Exception as e:
+        print(f"Error checking permit: {str(e)}")
+        return False
+    finally:
+        if cursor:
+            cursor.close()
+
+
 def Permit_View_function(conn , input):
     cursor = None
     try:

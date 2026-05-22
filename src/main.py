@@ -16,6 +16,7 @@ from src.WarehouseManagement import *
 from src.DesignConstructionDepartment import *
 from src.ResearchAndDevelopment import *
 from src.Permit import *
+from src.UserManagement import *
 import uuid
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
@@ -985,6 +986,91 @@ def Permit_View_api(input: Permit_View):
             "status": "error", 
             "message": str(e)
             }
+# --------------------------------------------------------
+# User Management
+# --------------------------------------------------------
+class UserManagement_View(BaseModel):
+    request_id: str = Field(default="evisor-1234567890", example="evisor-1234567890")
+    owner: str = Field(default="hoanvlh", example="hoanvlh")
+    filter_role_id: Optional[int] = Field(default=None, example=1)
+    filter_department_id: Optional[int] = Field(default=None, example=2008)
+    filter_is_active: Optional[bool] = Field(default=None, example=True)
+
+@app.post("/UserManagement/View", tags=["User Management"])
+def UserManagement_View_api(input: UserManagement_View):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_UserManagement_View(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền xem danh sách người dùng."}
+        return UserManagement_View_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class UserManagement_DML_Form(BaseModel):
+    user_id: str = Field(example="thangddn")
+    username: Optional[str] = Field(default=None, example="thangddn")
+    password: Optional[str] = Field(default=None, example="123456")
+    full_name: Optional[str] = Field(default=None, example="Đoàn Ngọc Minh Thắng")
+    email: Optional[str] = Field(default=None, example="thang.doan@biendongco.vn")
+    phone_number: Optional[str] = Field(default=None, example="0901234567")
+    ext: Optional[str] = Field(default=None, example="101")
+    avatar: Optional[str] = Field(default=None, example=None)
+    role_id: Optional[int] = Field(default=1, example=1)
+    department_id: Optional[int] = Field(default=2008, example=2008)
+    factory_id: Optional[int] = Field(default=None, example=None)
+    language_id: Optional[int] = Field(default=1, example=1)
+
+class UserManagement_DML(BaseModel):
+    request_id: str = Field(default="evisor-1234567890", example="evisor-1234567890")
+    owner: str = Field(default="hoanvlh", example="hoanvlh")
+    dml_action: str = Field(example="insert", description="insert | update | delete")
+    form: UserManagement_DML_Form
+
+@app.post("/UserManagement/DML", tags=["User Management"])
+def UserManagement_DML_api(input: UserManagement_DML):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_UserManagement_DML(conn, input.owner):
+            return {"status": "error", "message": "Chỉ Admin mới có quyền thực hiện thao tác này."}
+        return UserManagement_DML_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class UserManagement_ResetPassword(BaseModel):
+    request_id: str = Field(default="evisor-1234567890", example="evisor-1234567890")
+    owner: str = Field(default="hoanvlh", example="hoanvlh")
+    user_id: str = Field(example="thangddn")
+    new_password: str = Field(example="newpassword123")
+
+@app.post("/UserManagement/ResetPassword", tags=["User Management"])
+def UserManagement_ResetPassword_api(input: UserManagement_ResetPassword):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_UserManagement_DML(conn, input.owner):
+            return {"status": "error", "message": "Chỉ Admin mới có quyền đặt lại mật khẩu."}
+        return UserManagement_ResetPassword_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class UserManagement_ToggleActive(BaseModel):
+    request_id: str = Field(default="evisor-1234567890", example="evisor-1234567890")
+    owner: str = Field(default="hoanvlh", example="hoanvlh")
+    user_id: str = Field(example="thangddn")
+
+@app.post("/UserManagement/ToggleActive", tags=["User Management"])
+def UserManagement_ToggleActive_api(input: UserManagement_ToggleActive):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_UserManagement_DML(conn, input.owner):
+            return {"status": "error", "message": "Chỉ Admin mới có quyền kích hoạt/vô hiệu hóa tài khoản."}
+        return UserManagement_ToggleActive_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
 # --------------------------------------------------------
 # Backup
 # --------------------------------------------------------

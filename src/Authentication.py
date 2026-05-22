@@ -1,5 +1,13 @@
 import uuid
+import bcrypt
 from datetime import datetime, timedelta
+
+
+def _verify_password(plain: str, stored: str) -> bool:
+    if stored.startswith("$2b$") or stored.startswith("$2a$"):
+        return bcrypt.checkpw(plain.encode(), stored.encode())
+    return plain == stored
+
 
 def Authentication_function(conn, input):
     """
@@ -15,12 +23,12 @@ def Authentication_function(conn, input):
     try:
         cursor = conn.cursor()
         query = """
-            SELECT "username", "password", "avatar", "full_name", "role_id", "department_id" FROM "User" WHERE "username" = %s AND "password" = %s
+            SELECT "username", "password", "avatar", "full_name", "role_id", "department_id" FROM "User" WHERE "username" = %s
             """
-        cursor.execute(query, (input.username, input.password))
+        cursor.execute(query, (input.username,))
         user = cursor.fetchone()
-        
-        if user:
+
+        if user and _verify_password(input.password, user[1]):
             session_id = str(uuid.uuid4())
             created_at = datetime.now()
             expires_at = created_at + timedelta(hours=8)
