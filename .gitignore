@@ -200,3 +200,5 @@ minio/minio_data/POD/TimeTracker/Output/
 minio/minio_data/Workshop/Warehouse/Import/
 minio/minio_data/Workshop/Warehouse/Export/
 minio/minio_data/backup/*.sql
+
+check_pw.py

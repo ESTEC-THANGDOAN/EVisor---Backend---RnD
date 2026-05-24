@@ -23,7 +23,7 @@ def Authentication_function(conn, input):
     try:
         cursor = conn.cursor()
         query = """
-            SELECT "username", "password", "avatar", "full_name", "role_id", "department_id" FROM "User" WHERE "username" = %s
+            SELECT "username", "password", "avatar", "full_name", "role_id", "department_id" FROM "User" WHERE "username" = %s AND "is_active" = TRUE
             """
         cursor.execute(query, (input.username,))
         user = cursor.fetchone()
