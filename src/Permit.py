@@ -1,4 +1,34 @@
 
+def _get_role(conn, username: str):
+    cursor = conn.cursor()
+    try:
+        cursor.execute('SELECT "role_id" FROM "User" WHERE "username" = %s', (username,))
+        row = cursor.fetchone()
+        return row[0] if row else None
+    finally:
+        cursor.close()
+
+
+def check_permit_module_view(conn, user_id: str) -> bool:
+    """Tất cả nhân viên (role >= 1) được xem MMSX/QMSX/PMSX."""
+    try:
+        role = _get_role(conn, user_id)
+        return role is not None and role >= 1
+    except Exception as e:
+        print(f"Error checking permit: {str(e)}")
+        return False
+
+
+def check_permit_module_dml(conn, user_id: str) -> bool:
+    """Manager (127) trở lên được thêm/sửa/xóa trong MMSX/QMSX/PMSX."""
+    try:
+        role = _get_role(conn, user_id)
+        return role is not None and role >= 127
+    except Exception as e:
+        print(f"Error checking permit: {str(e)}")
+        return False
+
+
 def check_permit_UserManagement_View(conn, user_id: str) -> bool:
     """Manager (127) trở lên được xem danh sách user."""
     cursor = None

@@ -17,6 +17,9 @@ from src.DesignConstructionDepartment import *
 from src.ResearchAndDevelopment import *
 from src.Permit import *
 from src.UserManagement import *
+from src.ManufacturingManagement import *
+from src.QualityManagement import *
+from src.ProjectManagement import *
 import uuid
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
@@ -1067,6 +1070,201 @@ def UserManagement_ToggleActive_api(input: UserManagement_ToggleActive):
         if not check_permit_UserManagement_DML(conn, input.owner):
             return {"status": "error", "message": "Chỉ Admin mới có quyền kích hoạt/vô hiệu hóa tài khoản."}
         return UserManagement_ToggleActive_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+# --------------------------------------------------------
+# MMSX — Manufacturing Management
+# --------------------------------------------------------
+class MMSX_View(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+    filter_status: Optional[int] = Field(default=None, example=1)
+    filter_department_id: Optional[int] = Field(default=None)
+
+@app.post("/MMSX/View", tags=["Manufacturing (MMSX)"])
+def MMSX_View_api(input: MMSX_View):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_view(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền xem dữ liệu này."}
+        return MMSX_View_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class MMSX_Dashboard_Input(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+
+@app.post("/MMSX/Dashboard", tags=["Manufacturing (MMSX)"])
+def MMSX_Dashboard_api(input: MMSX_Dashboard_Input):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_view(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền xem dữ liệu này."}
+        return MMSX_Dashboard_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class MMSX_DML_Form(BaseModel):
+    id: Optional[int] = Field(default=None)
+    order_code: Optional[str] = Field(default=None, example="LSX-2025-001")
+    product_name: str = Field(example="Van điện từ 24V")
+    quantity: Optional[int] = Field(default=0)
+    unit: Optional[str] = Field(default="cái")
+    planned_start: Optional[str] = Field(default=None)
+    planned_end: Optional[str] = Field(default=None)
+    actual_start: Optional[str] = Field(default=None)
+    actual_end: Optional[str] = Field(default=None)
+    status: Optional[int] = Field(default=0)
+    department_id: Optional[int] = Field(default=None)
+    notes: Optional[str] = Field(default=None)
+
+class MMSX_DML(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+    dml_action: str = Field(example="insert")
+    form: MMSX_DML_Form
+
+@app.post("/MMSX/DML", tags=["Manufacturing (MMSX)"])
+def MMSX_DML_api(input: MMSX_DML):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_dml(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền thực hiện thao tác này. Yêu cầu Manager trở lên."}
+        return MMSX_DML_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+# --------------------------------------------------------
+# QMSX — Quality Management
+# --------------------------------------------------------
+class QMSX_View(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+    filter_result: Optional[int] = Field(default=None, example=1)
+
+@app.post("/QMSX/View", tags=["Quality (QMSX)"])
+def QMSX_View_api(input: QMSX_View):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_view(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền xem dữ liệu này."}
+        return QMSX_View_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class QMSX_Dashboard_Input(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+
+@app.post("/QMSX/Dashboard", tags=["Quality (QMSX)"])
+def QMSX_Dashboard_api(input: QMSX_Dashboard_Input):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_view(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền xem dữ liệu này."}
+        return QMSX_Dashboard_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class QMSX_DML_Form(BaseModel):
+    id: Optional[int] = Field(default=None)
+    inspection_code: Optional[str] = Field(default=None, example="QC-2025-001")
+    product_name: str = Field(example="Van điện từ 24V")
+    reference_order: Optional[str] = Field(default=None)
+    inspection_date: Optional[str] = Field(default=None)
+    inspector: Optional[str] = Field(default=None)
+    qty_checked: Optional[int] = Field(default=0)
+    qty_passed: Optional[int] = Field(default=0)
+    result: Optional[int] = Field(default=0)
+    notes: Optional[str] = Field(default=None)
+
+class QMSX_DML(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+    dml_action: str = Field(example="insert")
+    form: QMSX_DML_Form
+
+@app.post("/QMSX/DML", tags=["Quality (QMSX)"])
+def QMSX_DML_api(input: QMSX_DML):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_dml(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền thực hiện thao tác này. Yêu cầu Manager trở lên."}
+        return QMSX_DML_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+# --------------------------------------------------------
+# PMSX — Project Management
+# --------------------------------------------------------
+class PMSX_View(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+    filter_status: Optional[int] = Field(default=None, example=1)
+    filter_department_id: Optional[int] = Field(default=None)
+
+@app.post("/PMSX/View", tags=["Project (PMSX)"])
+def PMSX_View_api(input: PMSX_View):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_view(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền xem dữ liệu này."}
+        return PMSX_View_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class PMSX_Dashboard_Input(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+
+@app.post("/PMSX/Dashboard", tags=["Project (PMSX)"])
+def PMSX_Dashboard_api(input: PMSX_Dashboard_Input):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_view(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền xem dữ liệu này."}
+        return PMSX_Dashboard_function(conn, input)
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+class PMSX_DML_Form(BaseModel):
+    id: Optional[int] = Field(default=None)
+    project_code: Optional[str] = Field(default=None, example="PRJ-2025-001")
+    project_name: str = Field(example="Dự án Điện Miền Trung")
+    client: Optional[str] = Field(default=None)
+    start_date: Optional[str] = Field(default=None)
+    end_date: Optional[str] = Field(default=None)
+    budget: Optional[float] = Field(default=0)
+    status: Optional[int] = Field(default=0)
+    progress: Optional[int] = Field(default=0)
+    manager: Optional[str] = Field(default=None)
+    department_id: Optional[int] = Field(default=None)
+    notes: Optional[str] = Field(default=None)
+
+class PMSX_DML(BaseModel):
+    request_id: str = Field(default="evisor-1234567890")
+    owner: str = Field(example="thangddn")
+    dml_action: str = Field(example="insert")
+    form: PMSX_DML_Form
+
+@app.post("/PMSX/DML", tags=["Project (PMSX)"])
+def PMSX_DML_api(input: PMSX_DML):
+    try:
+        conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
+        if not check_permit_module_dml(conn, input.owner):
+            return {"status": "error", "message": "Bạn không có quyền thực hiện thao tác này. Yêu cầu Manager trở lên."}
+        return PMSX_DML_function(conn, input)
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
