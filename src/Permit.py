@@ -49,6 +49,8 @@ def check_permit_WorkManagement_Processing(conn , user_id: str) -> bool:
         if not permit:
             return False
         role_id, department_id = permit
+        if role_id == 255:  # Admin bypass tất cả kiểm tra
+            return True
         return role_id > require_role_id and department_id in require_department_id
     except Exception as e:
         print(f"Error checking permit: {str(e)}")
@@ -91,7 +93,8 @@ def check_permit_WorkManagement_DML(conn , user_id: str) -> bool:
         if not permit:
             return False
         role_id, department_id = permit
-        print(f"Role ID: {role_id}, Department ID: {department_id}")
+        if role_id == 255:  # Admin bypass tất cả kiểm tra
+            return True
         return role_id >= require_role_id and department_id in require_department_id
     except Exception as e:
         print(f"Error checking permit: {str(e)}")
