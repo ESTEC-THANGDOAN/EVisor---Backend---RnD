@@ -262,9 +262,9 @@ def WorkManagement_View_function(input: BaseModel, conn):
             start_date = str(filter.start_date.replace(tzinfo=None))
             end_date = str(filter.end_date.replace(tzinfo=None))
             print(start_date, end_date)
-            query += ' AND "start_date" <= %s AND "end_date" >= %s'
+            query += ' AND ("start_date" IS NULL OR "start_date" <= %s) AND ("end_date" IS NULL OR "end_date" >= %s)'
             params.extend([end_date, start_date])
-        
+
         if filter.version:
             query += f" AND \"version\" = %s"
             params.append(filter.version)
@@ -274,13 +274,9 @@ def WorkManagement_View_function(input: BaseModel, conn):
         with conn.cursor() as cursor:
             cursor.execute(query, params)
             result = cursor.fetchall()
-            if result:
-                df = pd.DataFrame(result, columns=["task_id", "full_name", "project_code", "description", "start_date", "end_date", "QTY", "site", "status", "version"])
-            else:
-                return {
-                    "status": "error",
-                    "message": "Không có dữ liệu"
-                }
+            if not result:
+                return []
+            df = pd.DataFrame(result, columns=["task_id", "full_name", "project_code", "description", "start_date", "end_date", "QTY", "site", "status", "version"])
         start_idx = (input.pagination - 1) * input.page_size
         end_idx = input.pagination * input.page_size
         return df.iloc[start_idx:end_idx].to_dict(orient="records")

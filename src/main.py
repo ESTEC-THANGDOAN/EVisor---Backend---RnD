@@ -252,9 +252,9 @@ async def WorkManagement_Processing_api(file: UploadFile = File(...), user_id: s
 class FilterModel(BaseModel):
     full_name: Optional[List[str]] = []
     project_code: Optional[List[str]] = []
-    start_date: Optional[datetime] = "2025-01-01T09:48:50.222Z"
-    end_date: Optional[datetime] = "2025-03-17T09:48:50.222Z"
-    version: Optional[int] = 1
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+    version: Optional[int] = None
 
 class WorkManagement_View(BaseModel):
     request_id: str = Field(default="evisor-1234567890", example="evisor-1234567890")
