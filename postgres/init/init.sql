@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS "WorkManagement" (
     "end_date" TIMESTAMP,
     "QTY" DECIMAL(10, 2),
     "site" VARCHAR(255) NOT NULL,
-    "status" INTEGER DEFAULT 0
+    "status" INTEGER DEFAULT 0,
+    "version" INTEGER DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS "WS_Statistical" (
