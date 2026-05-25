@@ -20,18 +20,35 @@ def WorkManagement_Processing_function(content: bytes, conn, user_id, filename):
     try:
         # filename = os.path.splitext(filename)[0]
         df = pd.read_excel(BytesIO(content))
+        # 1. Tự động điền dữ liệu từ ô phía trên xuống các ô trống bên dưới do gộp ô
+        cols_to_fill = [
+            "STT",
+            "Tên nhân sự",
+            "Mã dự án",
+            "Mô tả công việc",
+            "Tên nhân sự - filter",
+            "Mã dự án - filter",
+            "Thời gian bắt đầu",
+            "Thời gian kết thúc"
+        ]
+        df[cols_to_fill] = df[cols_to_fill].ffill() # Hoặc dùng df[cols_to_fill].fillna(method="ffill")
         print("DF:",df.tail(10))
         date_columns = df.columns[8:]
-        # Tách số trước dấu |, chuyển về float
+        # Tách số trước dấu |, chuyển về float — dùng apply/map thay vì .str[n] để tránh lỗi pandas 2.x
         df_numeric = df[date_columns].apply(
-            lambda col: col.astype(str).str.split("|").str[0].str.strip()
+            lambda col: col.apply(lambda x: str(x).split("|")[0].strip() if pd.notna(x) else "")
         ).apply(pd.to_numeric, errors="coerce")
         df["Số giờ"] = df_numeric.max(axis=1, skipna=True).fillna(0)
 
         # Tách chữ sau dấu |, giữ nguyên dạng string
-        df_location = df[date_columns].apply(lambda col: col.astype(str).str.split("|").str[-1].str.strip())
-        # Lấy giá trị chữ đầu tiên không rỗng trong từng hàng
-        df["Nơi làm việc"] = df_location.apply(lambda row: next((x for x in row if x and x != "nan"), None), axis=1)
+        df_location = df[date_columns].apply(
+            lambda col: col.apply(lambda x: str(x).split("|")[-1].strip() if pd.notna(x) else "")
+        )
+        # Lấy giá trị chữ đầu tiên không rỗng, không phải "nan", không phải số thuần túy
+        df["Nơi làm việc"] = df_location.apply(
+            lambda row: next((x for x in row if x and x != "nan" and not x.replace(".", "", 1).replace("-", "", 1).isdigit()), None),
+            axis=1
+        )
 
         df_workmanagement = pd.DataFrame({
             "owner": user_id,
@@ -46,9 +63,12 @@ def WorkManagement_Processing_function(content: bytes, conn, user_id, filename):
         })
         # Bỏ các dòng không có full_name hoặc project_code
         df_workmanagement = df_workmanagement[
-            df_workmanagement["full_name"].str.strip().ne("") &
-            df_workmanagement["project_code"].str.strip().ne("")
+            df_workmanagement["full_name"].fillna("").astype(str).str.strip().ne("") &
+            df_workmanagement["project_code"].fillna("").astype(str).str.strip().ne("")
         ].reset_index(drop=True)
+
+        # 2. Chuyển tất cả NaN / NaT / Null về None để database không báo lỗi kiểu dữ liệu khi insert
+        df_workmanagement = df_workmanagement.where(pd.notnull(df_workmanagement), None)
         print("df_workmanagement:", df_workmanagement)
 
         with conn.cursor() as cursor:
@@ -233,6 +253,8 @@ def WorkManagement_Processing_function(content: bytes, conn, user_id, filename):
 
         return {"status": "success", "count": len(df_workmanagement)}
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         print(f"WorkManagement_Processing_function error: {e}")
         return {"status": "error", "message": str(e)}
 

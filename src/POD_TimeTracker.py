@@ -61,12 +61,12 @@ def issummary_file(content: bytes, filename: str, jvm_path) -> bool:
             "Thời gian bắt đầu",
             "Thời gian kết thúc"
         ]
-        if all(col in actual_columns for col in expected_columns):
+        is_summary = all(col in actual_columns for col in expected_columns)
+        if is_summary:
             codes = df["Mã dự án"].dropna().unique().tolist()
         else:
-            # print(df.head())
-            codes = [df.iloc[4, 4]]
-        return all(col in actual_columns for col in expected_columns), codes
+            codes = []
+        return is_summary, codes
 
     elif ext == ".mpp":
         # --- Lưu file tạm và tự xóa---
