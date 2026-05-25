@@ -35,15 +35,20 @@ def WorkManagement_Processing_function(content: bytes, conn, user_id, filename):
 
         df_workmanagement = pd.DataFrame({
             "owner": user_id,
-            "full_name": df["Tên nhân sự - filter"],
-            "project_code": df["Mã dự án - filter"],
-            "description": df["Mô tả công việc"],
+            "full_name": df["Tên nhân sự - filter"].fillna("").astype(str),
+            "project_code": df["Mã dự án - filter"].fillna("").astype(str),
+            "description": df["Mô tả công việc"].fillna("").astype(str),
             "start_date": df["Thời gian bắt đầu"],
             "end_date": df["Thời gian kết thúc"],
             "QTY": df["Số giờ"],
-            "site": df["Nơi làm việc"],
+            "site": df["Nơi làm việc"].fillna("").astype(str),
             "status": 0
         })
+        # Bỏ các dòng không có full_name hoặc project_code
+        df_workmanagement = df_workmanagement[
+            df_workmanagement["full_name"].str.strip().ne("") &
+            df_workmanagement["project_code"].str.strip().ne("")
+        ].reset_index(drop=True)
         print("df_workmanagement:", df_workmanagement)
 
         with conn.cursor() as cursor:
@@ -100,7 +105,7 @@ def WorkManagement_Processing_function(content: bytes, conn, user_id, filename):
                     FROM "WorkManagement"
                     WHERE "owner" = %s AND "version" = %s 
                 '''
-                cursor.execute(query_last_version, (user_id, version_lastest))
+                cursor.execute(query_last_version, (user_id, version_lastest[0]))
                 df_last_version = pd.DataFrame(cursor.fetchall(), columns=["owner", "full_name", "project_code", "description", "start_date", "end_date", "QTY", "site", "version"])
 
                 query_new_version = '''
@@ -226,12 +231,10 @@ def WorkManagement_Processing_function(content: bytes, conn, user_id, filename):
         #         conn.commit()
         
 
-        return df_workmanagement.head(50)
+        return {"status": "success", "count": len(df_workmanagement)}
     except Exception as e:
-        return {
-            "status": "error",
-            "message": str(e)
-        }
+        print(f"WorkManagement_Processing_function error: {e}")
+        return {"status": "error", "message": str(e)}
 
 def WorkManagement_View_function(input: BaseModel, conn):
     try:

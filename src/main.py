@@ -230,13 +230,16 @@ async def WorkManagement_Processing_api(file: UploadFile = File(...), user_id: s
             content_type=file.content_type
         )
         issummary = issummary_file(content, object_name, JVM_PATH)
-        if issummary:
-            print("ismmary:", issummary)
+        is_summary_file, codes = issummary if isinstance(issummary, tuple) else (issummary, [])
+        if is_summary_file:
+            print("issummary:", is_summary_file, codes)
             conn = get_postgres_connection(POSTGRESQL_SERVER, POSTGRES_PORT_EXTERNAL, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD)
-            workmanagement = WorkManagement_Processing_function(content, conn, user_id, file.filename)
+            result = WorkManagement_Processing_function(content, conn, user_id, file.filename)
+            if isinstance(result, dict) and result.get("status") == "error":
+                return result
             return {
                 "status": "success",
-                "message": "Đã tạo quản lý kế hoạch!"
+                "message": f"Đã tạo quản lý kế hoạch! ({result.get('count', 0)} bản ghi)"
             }
         else:
             return {
